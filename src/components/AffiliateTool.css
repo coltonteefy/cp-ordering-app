@@ -1,0 +1,1187 @@
+/* Affiliates tool. Light palette with the app's warm accent. */
+
+.at-page,
+.at-coupons {
+  --at-ink: #2b1a0f;
+  --at-muted: #6b7280;
+  --at-line: #e6e1da;
+  --at-surface: #ffffff;
+  --at-wash: #faf7f3;
+  --at-accent: #b5651d;
+  --at-accent-soft: #fbeedd;
+  --at-green: #1f7a4d;
+  --at-red: #b42318;
+
+  color: var(--at-ink);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+  min-width: 0;
+}
+
+.at-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.at-header h2 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.at-eyebrow {
+  margin: 0 0 0.15rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--at-accent);
+  font-weight: 600;
+}
+
+.at-range-pill {
+  background: var(--at-accent-soft);
+  color: var(--at-accent);
+  border-radius: 999px;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.at-muted {
+  color: var(--at-muted);
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.at-muted.center,
+td.center {
+  text-align: center;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.8rem;
+}
+
+/* Toolbar */
+.at-toolbar {
+  background: var(--at-surface);
+  border: 1px solid var(--at-line);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+}
+
+.at-range-controls,
+.at-export {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
+.at-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.78rem;
+  color: var(--at-muted);
+}
+
+.at-field input,
+.at-input,
+.at-search {
+  font: inherit;
+  font-size: 0.88rem;
+  border: 1px solid var(--at-line);
+  border-radius: 8px;
+  padding: 0.45rem 0.6rem;
+  background: #fff;
+  color: var(--at-ink);
+  min-width: 0;
+}
+
+.at-field input:focus,
+.at-input:focus,
+.at-search:focus {
+  outline: 2px solid var(--at-accent-soft);
+  border-color: var(--at-accent);
+}
+
+.at-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--at-red);
+  font-size: 0.9rem;
+}
+
+/* Buttons */
+.at-btn {
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  border: 1px solid var(--at-line);
+  background: #fff;
+  color: var(--at-ink);
+  border-radius: 8px;
+  padding: 0.5rem 0.9rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.at-btn:hover:not(:disabled) {
+  border-color: var(--at-accent);
+  color: var(--at-accent);
+}
+
+.at-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.at-btn-primary {
+  background: var(--at-accent);
+  border-color: var(--at-accent);
+  color: #fff;
+}
+
+.at-btn-primary:hover:not(:disabled) {
+  background: #9a5418;
+  border-color: #9a5418;
+  color: #fff;
+}
+
+.at-btn-ghost {
+  background: transparent;
+}
+
+.at-btn-small {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.8rem;
+}
+
+.at-btn-done {
+  color: var(--at-green);
+  border-color: var(--at-green);
+}
+
+.at-link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: var(--at-ink);
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+
+/* KPI row */
+.at-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.at-kpi {
+  background: var(--at-surface);
+  border: 1px solid var(--at-line);
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.at-kpi.accent {
+  background: var(--at-accent-soft);
+  border-color: #efd3ad;
+}
+
+.at-kpi-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--at-muted);
+}
+
+.at-kpi-value {
+  font-size: 1.45rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cards */
+.at-card {
+  background: var(--at-surface);
+  border: 1px solid var(--at-line);
+  border-radius: 12px;
+  padding: 1.1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+}
+
+.at-card h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.at-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.at-card-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.at-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.at-segmented {
+  display: inline-flex;
+  border: 1px solid var(--at-line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.at-segmented button {
+  font: inherit;
+  font-size: 0.82rem;
+  background: #fff;
+  border: none;
+  padding: 0.4rem 0.75rem;
+  cursor: pointer;
+  color: var(--at-muted);
+}
+
+.at-segmented button + button {
+  border-left: 1px solid var(--at-line);
+}
+
+.at-segmented button.active {
+  background: var(--at-ink);
+  color: #fff;
+}
+
+.at-search {
+  width: 220px;
+}
+
+.at-disclosure {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  color: var(--at-ink);
+}
+
+/* Roster (native details) */
+.at-roster summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.at-roster summary::-webkit-details-marker {
+  display: none;
+}
+
+.at-roster-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.at-roster summary::after {
+  content: '▸';
+  margin-left: 0.5rem;
+  color: var(--at-muted);
+  transition: transform 0.15s;
+}
+
+.at-roster[open] summary::after {
+  transform: rotate(90deg);
+}
+
+.at-roster-table {
+  max-height: 340px;
+}
+
+/* Tables */
+.at-table-wrap {
+  overflow: auto;
+  border: 1px solid var(--at-line);
+  border-radius: 10px;
+  max-width: 100%;
+}
+
+.at-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.at-table th,
+.at-table td {
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid #f0ebe4;
+  text-align: left;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.at-table thead th {
+  background: var(--at-wash);
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--at-muted);
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.at-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.at-table tbody tr:hover td {
+  background: #fffaf4;
+}
+
+.at-table tfoot td {
+  background: var(--at-wash);
+  font-weight: 600;
+}
+
+.at-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.at-table .right {
+  text-align: right;
+}
+
+.at-table .strong {
+  font-weight: 600;
+}
+
+.at-table .accent {
+  color: var(--at-accent);
+}
+
+.at-table .muted {
+  color: var(--at-muted);
+}
+
+.at-table .code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.84rem;
+}
+
+.at-table tr.earning td:first-child {
+  box-shadow: inset 3px 0 0 var(--at-accent);
+}
+
+.at-table tr.status-tracked td {
+  color: #9aa3ad;
+}
+
+.at-table tr.status-duplicate td {
+  color: var(--at-red);
+}
+
+.at-unlinked {
+  color: var(--at-muted);
+  font-style: italic;
+}
+
+.at-badge {
+  display: inline-block;
+  margin-left: 0.45rem;
+  padding: 0.08rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  vertical-align: middle;
+}
+
+.at-badge-aff {
+  background: var(--at-accent-soft);
+  color: var(--at-accent);
+}
+
+.at-badge-promo {
+  background: #eef1f4;
+  color: #5b6b7a;
+}
+
+.at-badge-warn {
+  background: #fff4d6;
+  color: #8a5a00;
+}
+
+.at-rate-edit {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.at-rate-edit input {
+  width: 70px;
+  font: inherit;
+  border: 1px solid var(--at-line);
+  border-radius: 6px;
+  padding: 0.25rem 0.4rem;
+}
+
+.at-edit-row td {
+  background: var(--at-wash);
+}
+
+.at-input-narrow {
+  width: 80px;
+}
+
+.at-edit-actions {
+  display: inline-flex;
+  gap: 0.4rem;
+}
+
+.at-empty {
+  background: var(--at-surface);
+  border: 1px dashed var(--at-line);
+  border-radius: 12px;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .at-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .at-kpis {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+  }
+
+  .at-kpi-value {
+    font-size: 1.2rem;
+  }
+
+  .at-toolbar,
+  .at-card {
+    padding: 0.9rem;
+  }
+
+  .at-search {
+    width: 100%;
+  }
+
+  .at-range-controls .at-field {
+    flex: 1 1 110px;
+  }
+}
+
+/* Plain lists (roster preview, payout history) */
+.at-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.88rem;
+}
+
+.at-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+
+.at-list-compact {
+  max-height: 260px;
+  overflow-y: auto;
+  border-top: 1px solid var(--at-line);
+  padding-top: 0.6rem;
+}
+
+/* Header controls */
+.at-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+/* Monthly report */
+.at-month-title {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-left: 0.5rem;
+}
+
+.at-month-title strong {
+  font-size: 1.05rem;
+}
+
+.at-full {
+  flex-basis: 100%;
+}
+
+.at-status {
+  display: inline-block;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--at-muted);
+  background: #eef1f4;
+  border-radius: 999px;
+  padding: 0.15rem 0.55rem;
+  width: fit-content;
+}
+
+.at-status.ok {
+  background: #e3f4ea;
+  color: var(--at-green);
+}
+
+.at-status.warn {
+  background: #fff4d6;
+  color: #8a5a00;
+}
+
+.at-delta {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--at-muted);
+}
+
+.at-delta.up,
+.at-delta-cell.up {
+  color: var(--at-green);
+}
+
+.at-delta.down,
+.at-delta-cell.down {
+  color: var(--at-red);
+}
+
+.at-delta-cell {
+  color: var(--at-muted);
+}
+
+.at-codes {
+  font-size: 0.78rem;
+}
+
+/* Bars: a row of columns that grow from the bottom */
+.at-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 36px;
+  min-width: 90px;
+}
+
+.at-bars .at-bar {
+  flex: 1;
+  background: var(--at-accent);
+  opacity: 0.75;
+  border-radius: 2px 2px 0 0;
+  min-height: 2px;
+}
+
+.at-week-chart {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.75rem;
+  align-items: end;
+}
+
+.at-week {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.at-week .at-bars {
+  height: 110px;
+  min-width: 0;
+}
+
+.at-week .at-bar {
+  opacity: 1;
+}
+
+.at-week-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.at-code-list li {
+  display: grid;
+  grid-template-columns: minmax(90px, auto) auto minmax(80px, 1fr) auto auto;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.at-code-name {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 600;
+}
+
+.at-code-bar {
+  height: 8px;
+  background: #f0ebe4;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.at-code-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--at-accent);
+}
+
+@media (max-width: 640px) {
+  .at-week-chart {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .at-code-list li {
+    grid-template-columns: 1fr auto;
+  }
+}
+
+/* Affiliate / code cell: code on top, name and extra codes underneath (matches the monthly PDF) */
+.at-code-stack {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.at-code-sub {
+  font-size: 0.74rem;
+}
+
+/* Sales share: percent with a small bar underneath */
+.at-share {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.at-share-bar {
+  display: block;
+  width: 64px;
+  height: 4px;
+  background: #f0ebe4;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.at-share-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--at-accent);
+}
+
+.at-flat-note {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.at-fee-check {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.at-status.bad {
+  background: #fde8e6;
+  color: var(--at-red);
+}
+
+/* Total payout */
+.at-payout-total {
+  background: linear-gradient(135deg, #fbf3ea 0%, #ffffff 100%);
+  border-color: #efd3ad;
+}
+
+.at-payout-amount {
+  margin: 0;
+  font-size: 2.2rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--at-ink);
+}
+
+.at-payout-paid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+  color: var(--at-muted);
+  text-align: right;
+}
+
+.at-payout-paid strong {
+  color: var(--at-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.at-payout-lines {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  border-top: 1px solid #efd3ad;
+  padding-top: 0.9rem;
+}
+
+.at-payout-lines > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.at-payout-line-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Flat-rate affiliates */
+.at-flat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.9rem;
+}
+
+.at-flat-card {
+  border: 1px solid var(--at-line);
+  border-radius: 12px;
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  background: #fff;
+}
+
+.at-flat-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.at-flat-fee {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.at-flat-fee-value {
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.at-flat-coverage {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.92rem;
+}
+
+.at-flat-coverage strong {
+  color: var(--at-accent);
+  font-size: 1.1rem;
+}
+
+.at-flat-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem 0.9rem;
+  margin: 0;
+}
+
+.at-flat-stats > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.at-flat-stats dt {
+  font-size: 0.72rem;
+  color: var(--at-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.at-flat-stats dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.at-flat-stats dd.up {
+  color: var(--at-green);
+}
+
+.at-flat-stats dd.down {
+  color: var(--at-red);
+}
+
+.at-flat-weekly {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.at-flat-history {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 640px) {
+  .at-payout-lines {
+    grid-template-columns: 1fr;
+  }
+
+  .at-payout-paid {
+    text-align: left;
+  }
+}
+
+/* Flat-rate score breakdown */
+.at-score {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  border-top: 1px solid var(--at-line);
+  padding-top: 0.7rem;
+}
+
+.at-score-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 2fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.at-score-bar {
+  display: block;
+  height: 6px;
+  background: #f0ebe4;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.at-score-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--at-accent);
+}
+
+.at-score-note {
+  margin: 0.2rem 0 0;
+  font-size: 0.8rem;
+}
+
+/* Plain-English flat-rate card */
+.at-plain-headline {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.at-plain-verdict {
+  font-size: 0.92rem;
+  line-height: 1.5;
+  background: var(--at-wash);
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem;
+}
+
+.at-plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+}
+
+.at-plain-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-bottom: 1px solid #f0ebe4;
+  padding-bottom: 0.35rem;
+}
+
+.at-plain-list li span {
+  color: var(--at-muted);
+}
+
+.at-plain-list li strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.at-plain-weeks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+}
+
+.at-plain-week {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.at-plain-week span:first-child {
+  color: var(--at-muted);
+  min-width: 80px;
+}
+
+.at-plain-week strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.at-plain-score-title {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.at-plain-weakest {
+  margin: 0.2rem 0 0;
+  font-size: 0.9rem;
+}
+
+/* Sales report window */
+.at-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(30, 20, 10, 0.45);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 3vh 16px;
+  overflow-y: auto;
+  z-index: 1000;
+}
+
+.at-modal {
+  background: #fff;
+  color: var(--at-ink);
+  border-radius: 14px;
+  width: min(720px, 100%);
+  padding: 1.5rem 1.75rem 2rem;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.at-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  border-bottom: 1px solid var(--at-line);
+  padding-bottom: 0.9rem;
+}
+
+.at-modal-head h2 {
+  margin: 0.1rem 0 0.2rem;
+  font-size: 1.5rem;
+}
+
+.at-modal-section h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.at-modal-summary {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.55;
+  background: var(--at-wash);
+  border-radius: 10px;
+  padding: 0.8rem 1rem;
+}
+
+.at-insights {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.at-insight {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  border-left: 4px solid var(--at-line);
+  padding: 0.45rem 0.8rem;
+  background: #fff;
+}
+
+.at-insight.ok {
+  border-left-color: var(--at-green);
+}
+
+.at-insight.warn {
+  border-left-color: #c98a1b;
+}
+
+.at-insight.bad {
+  border-left-color: var(--at-red);
+}
+
+.at-insight.info {
+  border-left-color: var(--at-accent);
+}
+
+.at-inline-tag {
+  margin-left: 0.5rem;
+}
+
+.at-report-btn {
+  align-self: flex-start;
+}
+
+@media (max-width: 640px) {
+  .at-modal {
+    padding: 1.1rem;
+  }
+}
+
+/* Flat-rate summary card: key numbers row */
+.at-flat-keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 0.6rem;
+  border-top: 1px solid var(--at-line);
+  padding-top: 0.7rem;
+}
+
+.at-flat-keys > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.at-flat-keys span {
+  font-size: 0.72rem;
+  color: var(--at-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.at-flat-keys strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Good / Watch / Alert colours */
+.at-flat-card.tone-ok { border-left: 4px solid var(--at-green); }
+.at-flat-card.tone-warn { border-left: 4px solid #c98a1b; }
+.at-flat-card.tone-bad { border-left: 4px solid var(--at-red); background: #fffafa; }
+
+.at-modal-banner {
+  border-radius: 12px;
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.95rem;
+}
+.at-modal-banner > div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+.at-banner-label {
+  font-size: 1.3rem;
+}
+.at-banner-score {
+  font-size: 0.85rem;
+  opacity: 0.8;
+}
+.at-modal-banner p {
+  margin: 0;
+}
+.at-modal-banner.tone-ok { background: #e3f4ea; color: #15603a; }
+.at-modal-banner.tone-warn { background: #fff4d6; color: #7a4d00; }
+.at-modal-banner.tone-bad { background: #fde3e0; color: #9c1c12; }
+
+.at-flag-list {
+  margin: 0.2rem 0 0;
+  padding-left: 1.2rem;
+  font-weight: 600;
+}
+
+.at-plain-list li.row-good > span:first-child,
+.at-plain-list li.row-good strong { color: var(--at-green); }
+.at-plain-list li.row-bad > span:first-child,
+.at-plain-list li.row-bad strong { color: var(--at-red); }
+.at-plain-list li.row-muted > span:first-child,
+.at-plain-list li.row-muted strong { color: var(--at-muted); }
+.at-plain-list li.row-bad {
+  background: #fff5f4;
+  margin: 0 -0.5rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 6px;
+}
+.at-plain-list li.row-good {
+  background: #f3faf6;
+  margin: 0 -0.5rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 6px;
+}
