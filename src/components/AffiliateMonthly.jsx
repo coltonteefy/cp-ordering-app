@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { collection, doc, onSnapshot, orderBy, query, setDoc, where } from 'firebase/firestore';
 import { db } from '../firebaseConfig';
+import { loadWooCoupons } from '../utils/wooCoupons';
 import {
   DAILY_COLLECTION,
   MONTHLY_COLLECTION,
@@ -18,7 +19,9 @@ import {
 } from '../utils/affiliateReport';
 import FlatRateCard from './FlatRateCard';
 import AffiliateReportModal from './AffiliateReportModal';
+import { LoadingBar } from './AffiliateLoading';
 import { buildMonthlyReportHtml } from '../utils/affiliatePdf';
+import { buildReportSheetRows, toTsv } from '../utils/affiliateExport';
 import { weekLabels } from '../utils/affiliateInsights';
 import './AffiliateTool.css';
 
@@ -80,13 +83,22 @@ const AffiliateMonthly = ({ onSuccess, onError }) => {
   const [openReportId, setOpenReportId] = useState(null);
   const [previewHtml, setPreviewHtml] = useState(null);
   const previewRef = useRef(null);
+  const [liveToday, setLiveToday] = useState(null);
+  const [dailyLoaded, setDailyLoaded] = useState(false);
+  const [pullingLive, setPullingLive] = useState(false);
 
   // Woo coupon list: source of each code's customer discount.
+  const [catalogReady, setCatalogReady] = useState(false);
   useEffect(() => {
-    fetch('/api/woo/coupons')
-      .then((r) => (r.ok ? r.json() : []))
-      .then((list) => setCatalog(Array.isArray(list) ? list : []))
-      .catch(() => {});
+    let alive = true;
+    loadWooCoupons().then((list) => {
+      if (!alive) return;
+      setCatalog(list);
+      setCatalogReady(true);
+    });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const discountByCode = useMemo(() => {
@@ -100,6 +112,7 @@ const AffiliateMonthly = ({ onSuccess, onError }) => {
   }, [catalog]);
 
   const discountFor = (codes) => {
+    if (!catalogReady) return '…';
     for (const code of codes) {
       const d = discountByCode.get(code.toLowerCase());
       if (d) return d;
@@ -116,7 +129,10 @@ const AffiliateMonthly = ({ onSuccess, onError }) => {
     );
     return onSnapshot(
       q,
-      (snap) => setDailyDocs(snap.docs.map((d) => d.data())),
+      (snap) => {
+        setDailyDocs(snap.docs.map((d) => d.data()));
+        setDailyLoaded(true);
+      },
       () => onError?.('Failed to load daily snapshots.')
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -144,22 +160,24 @@ const AffiliateMonthly = ({ onSuccess, onError }) => {
     );
   }, [monthKey]);
 
-  const daysFor = (key) => dailyDocs.filter((d) => monthKeyOf(d.date) === key);
+  const allDays = liveToday ? [...dailyDocs, liveToday] : dailyDocs;
+  const daysFor = (key) => allDays.filter((d) => monthKeyOf(d.date) === key);
 
   const current = useMemo(
     () => summarizeMonth(monthKey, daysFor(monthKey), affiliates),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [dailyDocs, affiliates, monthKey]
+    [dailyDocs, liveToday, affiliates, monthKey]
   );
   const previous = useMemo(
     () => summarizeMonth(prevKey, daysFor(prevKey), affiliates),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [dailyDocs, affiliates, prevKey]
+    [dailyDocs, liveToday, affiliates, prevKey]
   );
   const hasPrev = previous.daysCollected > 0;
 
   // Days that should have data: every day in the month up to yesterday (UTC).
-  const eligibleDays = monthDays.filter((k) => k <= utcYesterdayKey());
+  const lastEligibleKey = liveToday ? utcTodayKey() : utcYesterdayKey();
+  const eligibleDays = monthDays.filter((k) => k <= lastEligibleKey);
   const haveDays = new Set(daysFor(monthKey).map((d) => d.date));
   const missingDays = eligibleDays.filter((k) => !haveDays.has(k));
 
@@ -196,7 +214,10 @@ const AffiliateMonthly = ({ onSuccess, onError }) => {
   }, [savedReports, monthKey]);
 
   // ----- Payout totals -----
-  const commissionRows = current.affiliates.filter((a) => !(a.flatMonthlyFee > 0) || a.commission > 0);
+  // Highest sales first, down to the lowest.
+  const commissionRows = current.affiliates
+    .filter((a) => !(a.flatMonthlyFee > 0) || a.commission > 0)
+    .sort((x, y) => y.netSales - x.netSales);
   const flatRows = current.affiliates.filter((a) => a.flatMonthlyFee > 0);
   const commissionTotal = commissionRows.reduce((s, a) => s + a.commission, 0);
   const flatTotal = flatRows.reduce((s, a) => s + a.flatMonthlyFee, 0);
@@ -260,6 +281,33 @@ const AffiliateMonthly = ({ onSuccess, onError }) => {
     }
   };
 
+  // Live pull for today (UTC day). Kept on the page only; nothing is saved.
+  const pullToday = async () => {
+    const today = utcTodayKey();
+    if (!today.startsWith(monthKey)) {
+      onError?.('Today is not in the month you are viewing.');
+      return;
+    }
+    setPullingLive(true);
+    try {
+      const res = await fetch(`/api/woo/daily-report?startDate=${today}&endDate=${today}`);
+      if (!res.ok) throw new Error(`Woo pull failed (${res.status})`);
+      const report = await res.json();
+      setLiveToday({
+        date: today,
+        couponUsage: Array.isArray(report?.couponUsage) ? report.couponUsage : [],
+        orderCount: Number(report?.orderCount) || 0,
+        pulledAt: new Date().toISOString(),
+        source: 'live',
+      });
+      onSuccess?.('Pulled today live.');
+    } catch (err) {
+      onError?.(err?.message || 'Live pull failed.');
+    } finally {
+      setPullingLive(false);
+    }
+  };
+
   const saveReport = async () => {
     if (current.daysCollected === 0) {
       onError?.('No daily data for this month yet.');
@@ -296,9 +344,9 @@ const AffiliateMonthly = ({ onSuccess, onError }) => {
   const openRow = openReportId ? ratedFlat.find((x) => x.a.id === openReportId) : null;
 
   // Full report HTML, built from the current month.
-  const buildReportHtml = () => {
+  const reportPayload = () => {
     const shareOf = (a) => (current.totals.netSales > 0 ? (a.netSales / current.totals.netSales) * 100 : 0);
-    return buildMonthlyReportHtml({
+    return {
       monthLabel,
       monthComplete,
       monthKey,
@@ -336,7 +384,18 @@ const AffiliateMonthly = ({ onSuccess, onError }) => {
         goodWeek: a.flatMonthlyFee / 5,
       })),
       topCodes: current.codes.slice(0, 10).map((c) => ({ ...c, discount: discountByCode.get(c.code.toLowerCase()) || '—' })),
-    }, window.location.origin);
+    };
+  };
+
+  const buildReportHtml = () => buildMonthlyReportHtml(reportPayload(), window.location.origin);
+
+  const copyReportForSheets = async () => {
+    try {
+      await navigator.clipboard.writeText(toTsv(buildReportSheetRows(reportPayload())));
+      onSuccess?.('Report copied. Paste into Google Sheets.');
+    } catch {
+      onError?.('Could not copy the report to the clipboard.');
+    }
   };
 
   const prevLabelText = new Date(`${prevKey}-01T00:00:00Z`).toLocaleDateString('en-US', {
@@ -378,6 +437,12 @@ const AffiliateMonthly = ({ onSuccess, onError }) => {
               ? `Filling ${fillProgress.done}/${fillProgress.total}…`
               : `Fill ${missingDays.length} missing day${missingDays.length === 1 ? '' : 's'}`}
           </button>
+          <button type="button" className="at-btn" onClick={pullToday} disabled={pullingLive}>
+            {pullingLive ? 'Pulling…' : liveToday ? 'Refresh today' : 'Pull today (live)'}
+          </button>
+          <button type="button" className="at-btn" onClick={copyReportForSheets} disabled={current.daysCollected === 0}>
+            Copy for Sheets
+          </button>
           <button type="button" className="at-btn" onClick={() => setPreviewHtml(buildReportHtml())} disabled={current.daysCollected === 0}>
             Preview PDF
           </button>
@@ -389,8 +454,23 @@ const AffiliateMonthly = ({ onSuccess, onError }) => {
           {current.daysCollected} of {eligibleDays.length} days collected
           {missingDays.length > 0 && ` · missing ${missingDays.slice(0, 6).map((d) => d.slice(8)).join(', ')}${missingDays.length > 6 ? '…' : ''}`}.
           Daily snapshots are saved automatically each morning for the previous day.
+          {liveToday && <span> Today is live as of {new Date(liveToday.pulledAt).toLocaleTimeString('en-US')} and is not saved.</span>}
         </p>
       </section>
+
+      {(!dailyLoaded || fillProgress || pullingLive || !catalogReady) && (
+        <section className="at-card">
+          {!dailyLoaded && <LoadingBar label="Loading saved days from the database…" />}
+          {fillProgress && (
+            <LoadingBar
+              label={`Filling missing days from Woo: ${fillProgress.done} of ${fillProgress.total}`}
+              progress={fillProgress.total ? fillProgress.done / fillProgress.total : 0}
+            />
+          )}
+          {pullingLive && <LoadingBar label="Pulling today's orders from Woo…" />}
+          {!catalogReady && <LoadingBar label="Loading coupon discounts…" />}
+        </section>
+      )}
 
       {/* Total payout */}
       <section className="at-card at-payout-total">

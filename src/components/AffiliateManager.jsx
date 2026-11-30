@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { addDoc, collection, doc, onSnapshot, orderBy, query, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db } from '../firebaseConfig';
+import { loadWooCoupons } from '../utils/wooCoupons';
 import './AffiliateTool.css';
 
 const AFFILIATES_COLLECTION = 'c&pAffiliates';
@@ -23,11 +24,17 @@ const AffiliateManager = ({ onSuccess, onError }) => {
   const [saving, setSaving] = useState(false);
   const [catalog, setCatalog] = useState([]);
 
+  const [catalogReady, setCatalogReady] = useState(false);
   useEffect(() => {
-    fetch('/api/woo/coupons')
-      .then((r) => (r.ok ? r.json() : []))
-      .then((list) => setCatalog(Array.isArray(list) ? list : []))
-      .catch(() => {});
+    let alive = true;
+    loadWooCoupons().then((list) => {
+      if (!alive) return;
+      setCatalog(list);
+      setCatalogReady(true);
+    });
+    return () => {
+      alive = false;
+    };
   }, []);
 
   const discountByCode = useMemo(() => {
@@ -42,6 +49,7 @@ const AffiliateManager = ({ onSuccess, onError }) => {
 
   // Customer discount for the first code that has one in Woo.
   const discountFor = (codes) => {
+    if (!catalogReady) return '…';
     for (const code of codes) {
       const d = discountByCode.get(String(code).toLowerCase());
       if (d) return d;

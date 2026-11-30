@@ -1224,3 +1224,17 @@ td.center {
   border: 0;
   background: #f4efe6;
 }
+
+/* Live loading indicator */
+.at-loading { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.at-loading-track { position: relative; height: 4px; background: #f0ebe4; border-radius: 999px; overflow: hidden; }
+.at-loading-fill { height: 100%; background: var(--at-accent); transition: width 0.3s ease; }
+.at-loading-fill.indeterminate { position: absolute; top: 0; left: -40%; width: 40%; animation: at-slide 1.1s ease-in-out infinite; }
+@keyframes at-slide { from { left: -40%; } to { left: 100%; } }
+.at-spinner { display: inline-block; width: 12px; height: 12px; margin-right: 8px; vertical-align: -2px;
+  border: 2px solid var(--at-line); border-top-color: var(--at-accent); border-radius: 50%; animation: at-spin 0.8s linear infinite; }
+@keyframes at-spin { to { transform: rotate(360deg); } }
+.at-loading-label { display: flex; align-items: center; font-size: 0.85rem; color: var(--at-muted); }
+@media (prefers-reduced-motion: reduce) {
+  .at-spinner, .at-loading-fill.indeterminate { animation-duration: 3s; }
+}

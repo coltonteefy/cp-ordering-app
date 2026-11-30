@@ -454,7 +454,13 @@ app.get('/api/woo/daily-report', async (req, res) => {
   }
 });
 
+const COUPON_CACHE_MS = 6 * 60 * 60 * 1000;
+let couponCache = null;
+
 app.get('/api/woo/coupons', async (req, res) => {
+  if (couponCache && Date.now() - couponCache.at < COUPON_CACHE_MS) {
+    return res.json(couponCache.data);
+  }
   try {
     const collected = [];
     let page = 1;
@@ -474,7 +480,7 @@ app.get('/api/woo/coupons', async (req, res) => {
       page += 1;
     } while (page <= totalPages);
 
-    res.json(collected.map((c) => {
+    const mapped = collected.map((c) => {
       const meta = Array.isArray(c.meta_data) ? c.meta_data : [];
       const getMeta = (key) => meta.find((m) => m.key === key)?.value ?? null;
       const affiliateUserId = getMeta('wcu_select_coupon_user');
@@ -490,7 +496,9 @@ app.get('/api/woo/coupons', async (req, res) => {
         affiliateUserId: affiliateUserId ? String(affiliateUserId) : null,
         commissionRate: commissionRate ? String(commissionRate) : null,
       };
-    }));
+    });
+    couponCache = { at: Date.now(), data: mapped };
+    res.json(mapped);
   } catch (error) {
     res.status(500).json({ error: error?.message || 'Failed to fetch coupons.' });
   }

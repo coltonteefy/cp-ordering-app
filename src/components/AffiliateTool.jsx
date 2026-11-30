@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { addDoc, collection, onSnapshot, orderBy, query, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebaseConfig';
 import AffiliateResults from './AffiliateResults';
+import { LoadingBar } from './AffiliateLoading';
 import AffiliateMonthly from './AffiliateMonthly';
 import AffiliateManager from './AffiliateManager';
 import { parseAffiliateRoster } from '../data/affiliateRoster';
@@ -239,6 +240,9 @@ const AffiliateTool = ({ onSuccess, onError }) => {
             Download CSV
           </button>
         </div>
+        {isPulling && (
+          <LoadingBar label={`Pulling Woo orders for ${startDate} to ${endDate}. Large ranges can take a few minutes.`} />
+        )}
         {pullError && <p className="at-error">{pullError}</p>}
       </section>
 
