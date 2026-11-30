@@ -1,383 +1,338 @@
-import { jsPDF } from 'jspdf';
 import { buildInsights, money, weekLabels } from './affiliateInsights';
 import { flagsFor, flatStatus } from './affiliateReport';
 
-// Designed monthly performance report, drawn with jsPDF. A4 portrait, millimetres.
+// Monthly affiliate report in the Coffee & Peppers invoice design.
+// Builds one self-contained HTML document with a fixed 8.5 x 11 in page per section.
+// The browser's print dialog ("Save as PDF") turns it into the PDF, so text stays sharp and selectable.
 
-const M = 14; // side margin
-const W = 182; // content width
-const BOTTOM = 280; // last usable y before the footer
+const PAGE_W = 816; // 8.5in at 96dpi
+const PAGE_H = 1056; // 11in at 96dpi
+const FONT_HREF = 'https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@500;700;800;900&family=IBM+Plex+Mono:wght@400;500;600&display=swap';
+const LOGO_PATH = '/assets/invoice-logo.png';
+const COMM_ROWS_PER_PAGE = 12;
 
-const C = {
-  ink: [43, 26, 15],
-  muted: [107, 114, 128],
-  accent: [181, 101, 29],
-  accentBg: [251, 238, 221],
-  line: [230, 225, 218],
-  wash: [250, 247, 243],
-  white: [255, 255, 255],
-  cream: [233, 213, 184],
-  ok: [21, 96, 58],
-  okBg: [227, 244, 234],
-  warn: [122, 77, 0],
-  warnBg: [255, 244, 214],
-  bad: [156, 28, 18],
-  badBg: [253, 227, 224],
+const INK = '#1a1614';
+const PAPER = '#f4efe6';
+const RED = '#c4161c';
+const AMBER = '#f0a020';
+const MUTED = '#6e655c';
+const RULE = '#e3dccf';
+const GOOD = '#1f6b3a';
+const WATCH_TXT = '#7a4d00';
+
+const esc = (value) =>
+  String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+
+const pct = (n, digits = 1) => `${Number(n || 0).toFixed(digits)}%`;
+
+const CSS = `
+  @page { size: ${PAGE_W}px ${PAGE_H}px; margin: 0; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { margin: 0; padding: 0; color: ${INK}; }
+  /* On screen: pages centred on a grey backdrop. In print: plain pages, no backdrop. */
+  body { font-family: 'IBM Plex Mono', monospace; font-size: 12px; background: #d9d3c7;
+         display: flex; flex-direction: column; align-items: center; gap: 24px; padding: 24px 0; }
+  @media print {
+    html, body { background: ${PAPER}; }
+    body { display: block; padding: 0; gap: 0; }
+    .pg { box-shadow: none !important; }
+  }
+  .pg { flex: none; box-shadow: 0 16px 40px rgba(40, 25, 15, .18); }
+  .pg { width: ${PAGE_W}px; height: ${PAGE_H}px; background: ${PAPER}; position: relative; overflow: hidden;
+        padding: 46px 56px 96px; display: flex; flex-direction: column; text-align: left; page-break-after: always; break-after: page; }
+  .pg:last-child { page-break-after: auto; break-after: auto; }
+  .rule { position: relative; height: 3px; background: ${RED}; margin-bottom: 14px; }
+  .rule:before, .rule:after { content: ''; position: absolute; top: -5px; width: 2px; height: 13px; background: ${INK}; }
+  .rule:before { left: 0; } .rule:after { right: 0; }
+  .caps { display: flex; justify-content: space-between; font-size: 11px; letter-spacing: .42em; font-weight: 500; }
+  .lbl { font-size: 10px; letter-spacing: .38em; color: ${MUTED}; text-transform: uppercase; }
+  .anton { font-family: 'Anton', sans-serif; font-weight: 400; }
+  .archivo { font-family: 'Archivo', sans-serif; }
+  .red { color: ${RED}; }
+  .muted { color: ${MUTED}; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .foot { position: absolute; left: 56px; right: 56px; bottom: 40px; }
+  .foot .bar { height: 3px; background: ${RED}; margin-bottom: 10px; }
+  .foot .row { display: flex; justify-content: space-between; font-size: 10px; color: ${MUTED}; letter-spacing: .1em; }
+  .box { border: 2px solid ${INK}; }
+  .tbl-head { background: ${INK}; color: ${PAPER}; display: flex; align-items: center; font-size: 10.5px; letter-spacing: .08em; padding: 9px 14px; }
+  .tbl-row { display: flex; align-items: baseline; font-size: 12px; padding: 8px 14px; border-bottom: 1px solid ${RULE}; }
+  .tbl-row.total { border-top: 2px solid ${INK}; border-bottom: 2px solid ${INK}; font-weight: 600; }
+  .pill { display: inline-block; font-size: 10.5px; font-weight: 600; letter-spacing: .08em; padding: 5px 10px; text-transform: uppercase; white-space: nowrap; }
+  .pill.ok { background: ${GOOD}; color: ${PAPER}; }
+  .pill.warn { background: ${AMBER}; color: ${INK}; }
+  .pill.bad { background: ${RED}; color: ${PAPER}; }
+  .card { border: 2px solid ${INK}; padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; background: #fbf8f2; text-align: left; }
+  .card.bad { border-left: 12px solid ${RED}; }
+  .card.warn { border-left: 12px solid ${AMBER}; }
+  .card.ok { border-left: 12px solid ${GOOD}; }
+  .keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; border-top: 1px solid ${RULE}; padding-top: 12px; }
+  .keys b { display: block; font-family: 'Anton', sans-serif; font-weight: 400; font-size: 24px; margin-top: 4px; }
+  ul.plain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 12px; line-height: 1.5; }
+  ul.plain li:before { content: '■  '; font-size: 8px; vertical-align: middle; }
+  ul.flags { margin: 6px 0 0; padding-left: 18px; color: ${RED}; font-weight: 600; font-size: 12px; line-height: 1.55; }
+`;
+
+const header = (eyebrow, ref) => `
+  <div class="rule"></div>
+  <div class="caps"><span>${esc(eyebrow)}</span><span>${esc(ref)}</span></div>
+`;
+
+const footer = (label) => `
+  <div class="foot">
+    <div class="bar"></div>
+    <div class="row"><span>${esc(label)} · Affiliate performance</span><span class="page-no"></span></div>
+  </div>
+`;
+
+// ---- Pages ----
+
+const summaryPage = (d, logo) => {
+  const t = d.totals;
+  const good = d.flatRows.filter((f) => flatStatus(f.r.rating).label === 'Good').length;
+  const watch = d.flatRows.filter((f) => flatStatus(f.r.rating).label === 'Watch').length;
+  const alerts = d.flatRows.filter((f) => flatStatus(f.r.rating).label === 'Alert').map((f) => f.a.name || f.a.codes[0]);
+  const points = [
+    `Total payout for ${esc(d.monthLabel)} is <span class="red">${money(t.payoutTotal)}</span>: ${money(t.commissionTotal)} in commission and ${money(t.flatTotal)} in flat monthly fees.`,
+    `Affiliate codes brought in ${money(t.netSales)} from ${t.orders} orders across ${t.affiliatesEarning} affiliates.`,
+    `Paid so far ${money(t.paidAmount)}; still to pay ${money(t.unpaidAmount)}.`,
+  ];
+  if (d.flatRows.length) points.push(`Flat-rate affiliates: ${good} Good, ${watch} Watch, ${alerts.length} Alert.`);
+  if (alerts.length) points.push(`<span class="red">Flagged for Alert:</span> ${esc(alerts.join(', '))}. See the flat-rate pages for reasons.`);
+  if (!d.monthComplete) points.push('The month is not over yet, so these figures are provisional.');
+
+  const labels = weekLabels(d.daysInMonth || 31);
+  const max = Math.max(...d.weekly, 1);
+  const barMax = 56;
+  const bars = d.weekly.map((v, i) => `
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;">
+      <div style="font-size:12px;font-weight:600;">${money(v)}</div>
+      <div style="width:64%;height:${v > 0 ? Math.max((v / max) * barMax, 4) : 1}px;background:${v > 0 ? RED : RULE};"></div>
+      <div class="lbl" style="font-size:8.5px;letter-spacing:.12em;text-align:center;">${esc(labels[i])}</div>
+    </div>`).join('');
+
+  const cells = [
+    ['Commission', money(t.commissionTotal), `${d.commissionRows.length} on rates`],
+    ['Flat monthly fees', money(t.flatTotal), `${d.flatRows.length} on a flat fee`],
+    ['Affiliate net sales', money(t.netSales), `${t.orders} orders`],
+    ['Affiliates earning', String(t.affiliatesEarning), 'with sales this month'],
+    ['Paid so far', money(t.paidAmount), 'payout batches sent'],
+    ['Still to pay', money(t.unpaidAmount), 'not yet sent'],
+  ];
+
+  return `
+  <section class="pg">
+    ${header('AFFILIATE PERFORMANCE', `PERIOD / ${d.monthLabel}`)}
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) 170px;column-gap:16px;align-items:center;margin-top:24px;">
+      <div>
+        <div class="anton" style="font-size:78px;line-height:.86;white-space:nowrap;">PERFORMANCE</div>
+        <div style="height:1.5px;background:${INK};margin-top:18px;"></div>
+      </div>
+      <img src="${logo}" alt="Coffee and Peppers" style="width:170px;display:block;" />
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:26px;font-size:11.5px;line-height:1.55;">
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        <span class="lbl">Period</span>
+        <span><b style="font-weight:600;">${esc(d.monthLabel)}</b><br>${d.daysCollected} of ${d.eligibleDays} days collected<br>Generated ${esc(new Date().toLocaleDateString('en-US'))}</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end;text-align:right;">
+        <span class="lbl">Total payout</span>
+        <span class="anton red" style="font-size:40px;line-height:1;">${money(t.payoutTotal)}</span>
+        <span style="font-size:10.5px;color:${MUTED};">USD · ${esc(d.monthLabel)}</span>
+      </div>
+    </div>
+
+    <div class="box" style="margin-top:24px;">
+      <div class="tbl-head"><span>SUMMARY</span><span style="margin-left:auto;color:${AMBER};font-weight:600;">REF / ${esc(d.monthKey)}</span></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;">
+        ${cells.map(([label, value, sub], i) => `
+          <div style="padding:8px 16px;border-bottom:${i >= 4 ? 'none' : `1px solid ${RULE}`};border-right:${i % 2 === 0 ? `1px solid ${RULE}` : 'none'};">
+            <div class="lbl" style="font-size:9.5px;">${esc(label)}</div>
+            <div class="anton" style="font-size:22px;line-height:1.1;margin-top:2px;">${esc(value)}</div>
+            <div style="font-size:10.5px;color:${MUTED};">${esc(sub)}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+
+    <div style="margin-top:20px;">
+      <div class="lbl" style="padding-bottom:6px;border-bottom:1px solid #b9b0a2;width:200px;">What stands out</div>
+      <ul class="plain" style="margin-top:10px;list-style:none;">
+        ${points.map((p, i) => `<li><span class="red" style="font-weight:600;">${String(i + 1).padStart(2, '0')}</span>&nbsp;&nbsp;${p}</li>`).join('')}
+      </ul>
+    </div>
+
+    <div style="margin-top:20px;">
+      <div class="lbl" style="padding-bottom:6px;border-bottom:1px solid #b9b0a2;width:200px;">Sales by week</div>
+      <div style="display:flex;gap:14px;align-items:flex-end;height:96px;margin-top:10px;">${bars}</div>
+    </div>
+
+    ${footer(d.monthLabel)}
+  </section>`;
 };
 
-const TONE = {
-  ok: { ink: C.ok, bg: C.okBg },
-  warn: { ink: C.warn, bg: C.warnBg },
-  bad: { ink: C.bad, bg: C.badBg },
-  info: { ink: C.ink, bg: C.wash },
+const commissionPages = (d) => {
+  const rows = d.commissionRows;
+  if (rows.length === 0) return [];
+  const chunks = [];
+  for (let i = 0; i < rows.length; i += COMM_ROWS_PER_PAGE) chunks.push(rows.slice(i, i + COMM_ROWS_PER_PAGE));
+  const totalOrders = rows.reduce((s, r) => s + r.orders, 0);
+  const totalSales = rows.reduce((s, r) => s + r.netSales, 0);
+
+  return chunks.map((chunk, idx) => {
+    const isLast = idx === chunks.length - 1;
+    const body = chunk.map((r) => `
+      <div class="tbl-row">
+        <span style="flex:1;min-width:0;"><b style="font-weight:600;">${esc(r.a.name || r.a.codes[0])}</b> <span class="muted" style="font-size:10.5px;">${esc(r.a.codes.join(', '))}</span></span>
+        <span class="num" style="width:110px;">${esc(r.discount || '—')} / ${pct(r.a.commissionRate, 0)}</span>
+        <span class="num" style="width:56px;">${r.orders}</span>
+        <span class="num" style="width:96px;">${money(r.netSales)}</span>
+        <span class="num red" style="width:96px;font-weight:600;">${money(r.a.commission)}</span>
+        <span class="num" style="width:60px;">${pct(r.share)}</span>
+        <span style="width:70px;padding-left:12px;font-weight:600;color:${r.paid ? GOOD : WATCH_TXT};">${r.paid ? 'PAID' : 'UNPAID'}</span>
+      </div>`).join('');
+    const total = isLast ? `
+      <div class="tbl-row total">
+        <span style="flex:1;">TOTAL COMMISSION</span>
+        <span style="width:110px;"></span>
+        <span class="num" style="width:56px;">${totalOrders}</span>
+        <span class="num" style="width:96px;">${money(totalSales)}</span>
+        <span class="num red" style="width:96px;">${money(d.totals.commissionTotal)}</span>
+        <span style="width:60px;"></span><span style="width:70px;"></span>
+      </div>` : '';
+    return `
+    <section class="pg">
+      ${header('COFFEE & PEPPERS · COMMISSION PAYOUTS', d.monthLabel)}
+      <div class="anton" style="font-size:72px;line-height:.9;margin-top:22px;">COMMISSION</div>
+      <div style="font-size:12px;letter-spacing:.14em;color:${RED};font-weight:600;margin-top:10px;">PAID ON SALES · CURRENT RATE</div>
+      <div style="height:1.5px;background:${INK};margin-top:16px;"></div>
+      <div class="box" style="margin-top:18px;">
+        <div class="tbl-head">
+          <span style="flex:1;">AFFILIATE / CODE</span>
+          <span class="num" style="width:110px;">DISC / COMM</span>
+          <span class="num" style="width:56px;">ORDERS</span>
+          <span class="num" style="width:96px;">NET SALES</span>
+          <span class="num" style="width:96px;">COMMISSION</span>
+          <span class="num" style="width:60px;">SHARE</span>
+          <span style="width:70px;padding-left:12px;">PAYOUT</span>
+        </div>
+        ${body}${total}
+      </div>
+      ${footer(d.monthLabel)}
+    </section>`;
+  });
 };
+
+const flatPage = (row, d) => {
+  const { a, r, prev, history, codes, paid, goodWeek, discount } = row;
+  const status = flatStatus(r.rating);
+  const fee = a.flatMonthlyFee;
+  const sales = a.netSales;
+  const flags = flagsFor(r.parts);
+  const insights = buildInsights({ a, prev, history, codes, goodWeek, daysInMonth: d.daysInMonth || 31 });
+  const headline = sales >= fee
+    ? `Brought in ${money(sales)} in sales, about ${(sales / fee).toFixed(1)} times its ${money(fee)} fee.`
+    : `Brought in ${money(sales)} in sales. That is ${money(fee - sales)} short of its ${money(fee)} fee.`;
+  const toneColor = { ok: GOOD, warn: WATCH_TXT, bad: RED, info: INK };
+
+  return `
+  <section class="pg">
+    ${header('COFFEE & PEPPERS · FLAT-RATE AFFILIATES', d.monthLabel)}
+    <div class="anton" style="font-size:72px;line-height:.9;margin-top:22px;">FLAT-RATE</div>
+    <div style="font-size:12px;letter-spacing:.14em;color:${RED};font-weight:600;margin-top:10px;">FIXED FEE · SALES CHECK · REASONS</div>
+    <div style="height:1.5px;background:${INK};margin-top:16px;"></div>
+
+    <div class="card ${status.tone}" style="margin-top:20px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+        <div>
+          <div class="archivo" style="font-weight:900;font-size:26px;line-height:1.1;">${esc(a.name || a.codes[0])}</div>
+          <div class="muted" style="font-size:11.5px;margin-top:4px;">${esc(a.codes.join(' · ') || '—')}</div>
+        </div>
+        <span class="pill ${status.tone}">${esc(status.label)} · ${r.score}/100</span>
+      </div>
+      <div class="archivo" style="font-weight:700;font-size:16px;line-height:1.4;">${esc(headline)}</div>
+      <div class="keys">
+        <div><span class="lbl" style="font-size:8.5px;">Fee</span><b>${money(fee)}</b></div>
+        <div><span class="lbl" style="font-size:8.5px;">Sales</span><b>${money(sales)}</b></div>
+        <div><span class="lbl" style="font-size:8.5px;">Orders</span><b>${a.orders}</b></div>
+        <div><span class="lbl" style="font-size:8.5px;">Discount</span><b>${esc(discount || '—')}</b></div>
+        <div><span class="lbl" style="font-size:8.5px;">Commission</span><b>${a.commissionRate > 0 ? money(a.commission) : '—'}</b></div>
+      </div>
+      ${flags.length ? `
+        <div>
+          <div class="lbl" style="font-size:9.5px;color:${RED};">Flagged because</div>
+          <ul class="flags">${flags.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
+        </div>` : ''}
+      <div>
+        <div class="lbl" style="font-size:9.5px;">What the numbers say</div>
+        <ul class="plain" style="margin-top:8px;">
+          ${insights.map((i) => `<li style="color:${toneColor[i.tone] || INK};">${esc(i.text)}</li>`).join('')}
+        </ul>
+      </div>
+      <div class="muted" style="font-size:11px;">Payout: ${paid ? `paid ${esc(paid)}` : 'not paid yet'}</div>
+    </div>
+    ${footer(d.monthLabel)}
+  </section>`;
+};
+
+const topCodesPage = (d) => `
+  <section class="pg">
+    ${header('COFFEE & PEPPERS · TOP CODES', d.monthLabel)}
+    <div class="anton" style="font-size:72px;line-height:.9;margin-top:22px;">TOP CODES</div>
+    <div style="font-size:12px;letter-spacing:.14em;color:${RED};font-weight:600;margin-top:10px;">AFFILIATE CODES BY NET SALES</div>
+    <div style="height:1.5px;background:${INK};margin-top:16px;"></div>
+    <div class="box" style="margin-top:18px;">
+      <div class="tbl-head">
+        <span style="width:180px;">CODE</span><span style="flex:1;">AFFILIATE</span>
+        <span class="num" style="width:110px;">DISCOUNT</span><span class="num" style="width:70px;">ORDERS</span><span class="num" style="width:110px;">NET SALES</span>
+      </div>
+      ${d.topCodes.length === 0
+        ? '<div class="tbl-row"><span class="muted">No affiliate coupon usage this month.</span></div>'
+        : d.topCodes.map((c) => `
+        <div class="tbl-row">
+          <span style="width:180px;font-weight:600;">${esc(c.code)}</span>
+          <span style="flex:1;">${esc(c.affiliateName || '')}</span>
+          <span class="num" style="width:110px;">${esc(c.discount || '—')}</span>
+          <span class="num" style="width:70px;">${c.orders}</span>
+          <span class="num" style="width:110px;">${money(c.netSales)}</span>
+        </div>`).join('')}
+    </div>
+    ${footer(d.monthLabel)}
+  </section>`;
 
 /**
- * Build the report.
- * d = {
- *   monthLabel, monthComplete, weekly[5], totals{payoutTotal, commissionTotal, flatTotal, paidAmount, unpaidAmount, netSales, orders, affiliatesEarning},
- *   commissionRows[{a, paid, share}], flatRows[{a, r, prev, history, codes, paid, share, goodWeek}], topCodes[{code, affiliateName, orders, netSales}],
- * }
+ * Full report as one HTML document. Open it in a window and print to PDF.
+ * d = { monthLabel, monthKey, monthComplete, daysInMonth, eligibleDays, daysCollected, weekly[5],
+ *       totals{payoutTotal, commissionTotal, flatTotal, paidAmount, unpaidAmount, netSales, orders, affiliatesEarning},
+ *       commissionRows[{a, discount, paid, share, orders, netSales}],
+ *       flatRows[{a, r, prev, history, codes, paid, goodWeek, discount}],
+ *       topCodes[{code, affiliateName, discount, orders, netSales}] }
  */
-export const buildMonthlyPdf = (d) => {
-  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
-  let y = 0;
-
-  const color = (c) => doc.setTextColor(c[0], c[1], c[2]);
-  const fillC = (c) => doc.setFillColor(c[0], c[1], c[2]);
-  const drawC = (c) => doc.setDrawColor(c[0], c[1], c[2]);
-  const font = (size, bold = false, c = C.ink) => {
-    doc.setFont('helvetica', bold ? 'bold' : 'normal');
-    doc.setFontSize(size);
-    color(c);
-  };
-  const write = (str, x, yy, size = 10, opts = {}) => {
-    font(size, opts.bold, opts.color || C.ink);
-    doc.text(String(str), x, yy, opts.align ? { align: opts.align } : undefined);
-  };
-  const wrap = (str, width, size = 10, bold = false) => {
-    font(size, bold);
-    return doc.splitTextToSize(String(str), width);
-  };
-  const fit = (str, maxW, size = 8, bold = false) => {
-    font(size, bold);
-    const full = String(str);
-    if (doc.getTextWidth(full) <= maxW) return full;
-    let s = full;
-    while (s.length > 1 && doc.getTextWidth(`${s}...`) > maxW) s = s.slice(0, -1);
-    return `${s}...`;
-  };
-  const newPage = () => {
-    doc.addPage();
-    y = M + 4;
-  };
-  const ensure = (h) => {
-    if (y + h > BOTTOM) newPage();
-  };
-  const section = (title, need = 30) => {
-    ensure(18 + need);
-    write(title, M, y, 14, { bold: true });
-    y += 2.5;
-    drawC(C.accent);
-    doc.setLineWidth(0.6);
-    doc.line(M, y, M + W, y);
-    y += 6;
-  };
-  const pill = (xRight, yy, label, tone) => {
-    font(8, true, TONE[tone].ink);
-    const w = doc.getTextWidth(label) + 5;
-    fillC(TONE[tone].bg);
-    doc.roundedRect(xRight - w, yy - 3.6, w, 5.2, 2.6, 2.6, 'F');
-    write(label, xRight - w + 2.5, yy, 8, { bold: true, color: TONE[tone].ink });
-  };
-
-  // ----- Table helper -----
-  const table = (cols, rows, total) => {
-    const rowH = 7;
-    const header = () => {
-      fillC(C.ink);
-      doc.rect(M, y, W, rowH, 'F');
-      let x = M;
-      cols.forEach((c) => {
-        const tx = c.align === 'right' ? x + c.w - 2 : x + 2;
-        write(c.label, tx, y + 4.8, 8, { bold: true, color: C.white, align: c.align === 'right' ? 'right' : undefined });
-        x += c.w;
-      });
-      y += rowH;
-    };
-    ensure(rowH * 2);
-    header();
-    rows.forEach((row, idx) => {
-      if (y + rowH > BOTTOM) {
-        newPage();
-        header();
-      }
-      if (idx % 2 === 0) {
-        fillC(C.wash);
-        doc.rect(M, y, W, rowH, 'F');
-      }
-      let x = M;
-      row.forEach((cell, i) => {
-        const c = cols[i];
-        const obj = typeof cell === 'object' && cell !== null ? cell : { text: cell };
-        const text = fit(obj.text ?? '', c.w - 4, 8, obj.bold);
-        const tx = c.align === 'right' ? x + c.w - 2 : x + 2;
-        write(text, tx, y + 4.8, 8, { bold: !!obj.bold, color: obj.color || C.ink, align: c.align === 'right' ? 'right' : undefined });
-        x += c.w;
-      });
-      drawC(C.line);
-      doc.setLineWidth(0.2);
-      doc.line(M, y + rowH, M + W, y + rowH);
-      y += rowH;
-    });
-    if (total) {
-      if (y + rowH > BOTTOM) newPage();
-      fillC(C.accentBg);
-      doc.rect(M, y, W, rowH, 'F');
-      let x = M;
-      total.forEach((cell, i) => {
-        const c = cols[i];
-        const obj = typeof cell === 'object' && cell !== null ? cell : { text: cell };
-        const tx = c.align === 'right' ? x + c.w - 2 : x + 2;
-        write(fit(obj.text ?? '', c.w - 4, 8, true), tx, y + 4.8, 8, { bold: true, color: obj.color || C.ink, align: c.align === 'right' ? 'right' : undefined });
-        x += c.w;
-      });
-      y += rowH;
-    }
-    y += 5;
-  };
-
-  // ----- Page 1: header band, key numbers, summary, weeks -----
-  fillC(C.ink);
-  doc.rect(0, 0, 210, 56, 'F');
-  write('COFFEE & PEPPERS', M, 15, 9, { bold: true, color: C.cream });
-  write('Affiliate performance', M, 29, 24, { bold: true, color: C.white });
-  write(d.monthLabel, M, 40, 12, { color: C.cream });
-  write(`Generated ${new Date().toLocaleDateString('en-US')}`, M + W, 15, 8, { color: C.cream, align: 'right' });
-  y = 66;
-
-  const t = d.totals;
-  const kpis = [
-    { label: 'Total payout', value: money(t.payoutTotal), sub: `Paid ${money(t.paidAmount)} · Unpaid ${money(t.unpaidAmount)}`, hot: true },
-    { label: 'Commission', value: money(t.commissionTotal), sub: `${d.commissionRows.length} affiliate${d.commissionRows.length === 1 ? '' : 's'} on rates` },
-    { label: 'Flat fees', value: money(t.flatTotal), sub: `${d.flatRows.length} affiliate${d.flatRows.length === 1 ? '' : 's'} on a flat fee` },
-    { label: 'Affiliate sales', value: money(t.netSales), sub: `${t.orders} orders` },
+export const buildMonthlyReportHtml = (d, origin = '') => {
+  const data = { ...d, eligibleDays: d.eligibleDays ?? d.daysInMonth };
+  const logo = `${origin}${LOGO_PATH}`;
+  const pages = [
+    summaryPage(data, logo),
+    ...commissionPages(data),
+    ...data.flatRows.map((row) => flatPage(row, data)),
+    topCodesPage(data),
   ];
-  const gap = 4;
-  const bw = (W - gap * 3) / 4;
-  const bh = 30;
-  kpis.forEach((k, i) => {
-    const x = M + i * (bw + gap);
-    fillC(k.hot ? C.accentBg : C.wash);
-    drawC(k.hot ? [239, 211, 173] : C.line);
-    doc.setLineWidth(0.3);
-    doc.roundedRect(x, y, bw, bh, 3, 3, 'FD');
-    write(k.label.toUpperCase(), x + 3, y + 6, 6.5, { bold: true, color: C.muted });
-    write(k.value, x + 3, y + 15.5, 13, { bold: true });
-    wrap(k.sub, bw - 6, 7).slice(0, 2).forEach((line, li) => write(line, x + 3, y + 21 + li * 3.4, 7, { color: C.muted }));
-  });
-  y += bh + 10;
-
-  // Plain summary
-  section('Summary');
-  const flatRated = d.flatRows;
-  const good = flatRated.filter((f) => flatStatus(f.r.rating).label === 'Good').length;
-  const watch = flatRated.filter((f) => flatStatus(f.r.rating).label === 'Watch').length;
-  const alerts = flatRated.filter((f) => flatStatus(f.r.rating).label === 'Alert').map((f) => f.a.name || f.a.codes[0]);
-  const sentences = [
-    `Total payout for ${d.monthLabel} is ${money(t.payoutTotal)}: ${money(t.commissionTotal)} in commission and ${money(t.flatTotal)} in flat monthly fees.`,
-    `Affiliate codes brought in ${money(t.netSales)} from ${t.orders} orders across ${t.affiliatesEarning} affiliates.`,
-    `Payouts so far: ${money(t.paidAmount)} paid, ${money(t.unpaidAmount)} still to pay.`,
-  ];
-  if (flatRated.length > 0) {
-    sentences.push(`Flat-rate affiliates: ${good} Good, ${watch} Watch, ${alerts.length} Alert.`);
-  }
-  if (alerts.length > 0) {
-    sentences.push(`Flagged for Alert: ${alerts.join(', ')}. See their sections below for the reasons.`);
-  }
-  if (!d.monthComplete) {
-    sentences.push('The month is not over yet, so these figures are provisional.');
-  }
-  sentences.forEach((s) => {
-    const ls = wrap(s, W, 10);
-    ensure(ls.length * 5 + 2);
-    ls.forEach((l) => {
-      write(l, M, y, 10);
-      y += 5;
-    });
-    y += 2;
-  });
-  y += 4;
-
-  // Weekly chart
-  section('Sales by week');
-  const chartH = 34;
-  ensure(chartH + 16);
-  const max = Math.max(...d.weekly, 1);
-  const weekNames = weekLabels(d.daysInMonth || 31);
-  const colW = W / 5;
-  const base = y + chartH;
-  d.weekly.forEach((v, i) => {
-    const cx = M + i * colW + colW / 2;
-    const h = (v / max) * chartH;
-    if (v > 0) {
-      fillC(C.accent);
-      doc.rect(cx - colW * 0.3, base - h, colW * 0.6, h, 'F');
-    }
-    write(money(v), cx, base - h - 1.8, 8, { bold: true, align: 'center' });
-    write(weekNames[i], cx, base + 5, 7, { color: C.muted, align: 'center' });
-  });
-  y = base + 12;
-
-  // ----- Commission payouts -----
-  section('Commission payouts');
-  if (d.commissionRows.length === 0) {
-    write('No commission payouts this month.', M, y, 10, { color: C.muted });
-    y += 10;
-  } else {
-    const cols = [
-      { label: 'Affiliate / code', w: 52 },
-      { label: 'Discount / Comm.', w: 26, align: 'right' },
-      { label: 'Orders', w: 16, align: 'right' },
-      { label: 'Net sales', w: 28, align: 'right' },
-      { label: 'Commission', w: 26, align: 'right' },
-      { label: 'Share', w: 16, align: 'right' },
-      { label: 'Payout', w: 18 },
-    ];
-    const rows = d.commissionRows.map(({ a, discount, paid, share, orders, netSales }) => [
-      `${a.name || a.codes[0]} (${a.codes.join(', ')})`,
-      `${discount || '—'} / ${a.commissionRate}%`,
-      String(orders),
-      money(netSales),
-      { text: money(a.commission), bold: true, color: C.accent },
-      `${share.toFixed(1)}%`,
-      paid ? { text: 'Paid', bold: true, color: C.ok } : { text: 'Unpaid', color: C.warn },
-    ]);
-    const totalOrders = d.commissionRows.reduce((s, r) => s + r.orders, 0);
-    const totalSales = d.commissionRows.reduce((s, r) => s + r.netSales, 0);
-    table(cols, rows, ['Total commission', '', String(totalOrders), money(totalSales), money(t.commissionTotal), '', '']);
-  }
-
-  // ----- Flat-rate affiliates -----
-  section('Flat-rate affiliates', 60);
-  if (d.flatRows.length === 0) {
-    write('No affiliates are on a flat fee.', M, y, 10, { color: C.muted });
-    y += 10;
-  }
-  d.flatRows.forEach((row) => {
-    const { a, r, prev, history, codes, paid, goodWeek, discount } = row;
-    const status = flatStatus(r.rating);
-    const fee = a.flatMonthlyFee;
-    const sales = a.netSales;
-    const flags = flagsFor(r.parts);
-    const insights = buildInsights({ a, prev, history, codes, goodWeek, daysInMonth: d.daysInMonth || 31 });
-    const headline = sales >= fee
-      ? `Brought in ${money(sales)} in sales, about ${(sales / fee).toFixed(1)} times its ${money(fee)} fee.`
-      : `Brought in ${money(sales)} in sales. That is ${money(fee - sales)} short of its ${money(fee)} fee.`;
-
-    ensure(60);
-    const startY = y;
-    const page = doc.getNumberOfPages();
-
-    write(a.name || a.codes[0], M + 4, y + 6, 12, { bold: true });
-    write(a.codes.join(', ') || '—', M + 4, y + 11, 8, { color: C.muted });
-    pill(M + W - 4, y + 6, `${status.label} · ${r.score}/100`, status.tone);
-    y += 17;
-
-    wrap(headline, W - 8, 10, true).forEach((l) => {
-      ensure(6);
-      write(l, M + 4, y, 10, { bold: true });
-      y += 5;
-    });
-    y += 2;
-
-    // Key numbers
-    ensure(14);
-    const keys = [
-      ['Monthly fee', money(fee)],
-      ['Sales', money(sales)],
-      ['Orders', String(a.orders)],
-      ['Discount', discount || '—'],
-      ['Commission', a.commissionRate > 0 ? money(a.commission) : '—'],
-    ];
-    const kw = (W - 8) / 5;
-    keys.forEach(([label, value], i) => {
-      write(label.toUpperCase(), M + 4 + i * kw, y, 6.5, { bold: true, color: C.muted });
-      write(value, M + 4 + i * kw, y + 5.5, 11, { bold: true });
-    });
-    y += 12;
-
-    // Flags
-    if (flags.length > 0) {
-      ensure(8 + flags.length * 5);
-      write('Flagged because', M + 4, y, 8.5, { bold: true, color: C.bad });
-      y += 5;
-      flags.forEach((f) => {
-        write(`•  ${f}`, M + 6, y, 8.5, { color: C.bad });
-        y += 4.8;
-      });
-      y += 1.5;
-    }
-
-    // Insights
-    ensure(8);
-    write('What the numbers say', M + 4, y, 8.5, { bold: true });
-    y += 5;
-    insights.forEach((ins) => {
-      const tone = TONE[ins.tone] || TONE.info;
-      const ls = wrap(ins.text, W - 14, 8.5);
-      ensure(ls.length * 4.4 + 1.5);
-      write('•', M + 5, y, 8.5, { color: tone.ink, bold: true });
-      ls.forEach((l) => {
-        write(l, M + 9, y, 8.5, { color: tone.ink });
-        y += 4.4;
-      });
-      y += 1.2;
-    });
-
-    // Payout line
-    ensure(8);
-    y += 1;
-    write(`Payout: ${paid ? `paid ${paid}` : 'not paid yet'}`, M + 4, y, 8.5, { color: C.muted });
-    y += 6;
-
-    // Card frame and status edge (only when the card stays on one page)
-    if (doc.getNumberOfPages() === page) {
-      const h = y - startY;
-      drawC(C.line);
-      doc.setLineWidth(0.3);
-      doc.roundedRect(M, startY - 2, W, h + 2, 3, 3, 'S');
-      fillC(TONE[status.tone].ink);
-      doc.rect(M, startY - 2, 1.4, h + 2, 'F');
-    }
-    y += 6;
-  });
-
-  // ----- Top codes -----
-  section('Top affiliate codes');
-  if (d.topCodes.length === 0) {
-    write('No affiliate coupon usage this month.', M, y, 10, { color: C.muted });
-    y += 10;
-  } else {
-    table(
-      [
-        { label: 'Code', w: 34 },
-        { label: 'Affiliate', w: 62 },
-        { label: 'Discount', w: 24, align: 'right' },
-        { label: 'Orders', w: 26, align: 'right' },
-        { label: 'Net sales', w: 36, align: 'right' },
-      ],
-      d.topCodes.map((c) => [c.code, c.affiliateName || '', c.discount || '—', String(c.orders), money(c.netSales)])
-    );
-  }
-
-  // Footer on every page
-  const pages = doc.getNumberOfPages();
-  for (let i = 1; i <= pages; i += 1) {
-    doc.setPage(i);
-    write(`Coffee & Peppers · Affiliate performance · ${d.monthLabel}`, M, 290, 7.5, { color: C.muted });
-    write(`Page ${i} of ${pages}`, M + W, 290, 7.5, { color: C.muted, align: 'right' });
-  }
-
-  return doc;
+  const total = pages.length;
+  const numbered = pages.map((html, i) => html.replace('<span class="page-no"></span>', `<span>PAGE ${i + 1} / ${total}</span>`));
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>affiliate-performance-${esc(d.monthKey)}</title>
+<link rel="stylesheet" href="${FONT_HREF}">
+<style>${CSS}</style>
+</head>
+<body>
+${numbered.join('\n')}
+</body>
+</html>`;
 };

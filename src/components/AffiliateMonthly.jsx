@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { collection, doc, onSnapshot, orderBy, query, setDoc, where } from 'firebase/firestore';
 import { db } from '../firebaseConfig';
 import {
@@ -17,7 +18,7 @@ import {
 } from '../utils/affiliateReport';
 import FlatRateCard from './FlatRateCard';
 import AffiliateReportModal from './AffiliateReportModal';
-import { buildMonthlyPdf } from '../utils/affiliatePdf';
+import { buildMonthlyReportHtml } from '../utils/affiliatePdf';
 import { weekLabels } from '../utils/affiliateInsights';
 import './AffiliateTool.css';
 
@@ -77,6 +78,8 @@ const AffiliateMonthly = ({ onSuccess, onError }) => {
   const [saving, setSaving] = useState(false);
   const [catalog, setCatalog] = useState([]);
   const [openReportId, setOpenReportId] = useState(null);
+  const [previewHtml, setPreviewHtml] = useState(null);
+  const previewRef = useRef(null);
 
   // Woo coupon list: source of each code's customer discount.
   useEffect(() => {
@@ -292,11 +295,15 @@ const AffiliateMonthly = ({ onSuccess, onError }) => {
 
   const openRow = openReportId ? ratedFlat.find((x) => x.a.id === openReportId) : null;
 
-  const downloadPdf = () => {
+  // Full report HTML, built from the current month.
+  const buildReportHtml = () => {
     const shareOf = (a) => (current.totals.netSales > 0 ? (a.netSales / current.totals.netSales) * 100 : 0);
-    const doc = buildMonthlyPdf({
+    return buildMonthlyReportHtml({
       monthLabel,
       monthComplete,
+      monthKey,
+      daysCollected: current.daysCollected,
+      eligibleDays: eligibleDays.length,
       daysInMonth: dim,
       weekly: current.weekly,
       totals: {
@@ -329,9 +336,9 @@ const AffiliateMonthly = ({ onSuccess, onError }) => {
         goodWeek: a.flatMonthlyFee / 5,
       })),
       topCodes: current.codes.slice(0, 10).map((c) => ({ ...c, discount: discountByCode.get(c.code.toLowerCase()) || '—' })),
-    });
-    doc.save(`affiliate-performance-${monthKey}.pdf`);
+    }, window.location.origin);
   };
+
   const prevLabelText = new Date(`${prevKey}-01T00:00:00Z`).toLocaleDateString('en-US', {
     month: 'long',
     year: 'numeric',
@@ -371,8 +378,8 @@ const AffiliateMonthly = ({ onSuccess, onError }) => {
               ? `Filling ${fillProgress.done}/${fillProgress.total}…`
               : `Fill ${missingDays.length} missing day${missingDays.length === 1 ? '' : 's'}`}
           </button>
-          <button type="button" className="at-btn" onClick={downloadPdf} disabled={current.daysCollected === 0}>
-            Download PDF
+          <button type="button" className="at-btn" onClick={() => setPreviewHtml(buildReportHtml())} disabled={current.daysCollected === 0}>
+            Preview PDF
           </button>
           <button type="button" className="at-btn at-btn-primary" onClick={saveReport} disabled={saving || current.daysCollected === 0}>
             {saving ? 'Saving…' : 'Save month report'}
@@ -545,6 +552,22 @@ const AffiliateMonthly = ({ onSuccess, onError }) => {
           </div>
         )}
       </section>
+
+      {previewHtml && createPortal(
+        <div className="at-modal-backdrop" onClick={() => setPreviewHtml(null)}>
+          <div className="at-preview" role="dialog" aria-modal="true" aria-label="PDF preview" onClick={(e) => e.stopPropagation()}>
+            <header className="at-preview-head">
+              <strong>PDF preview · {monthLabel}</strong>
+              <div className="at-preview-actions">
+                <button type="button" className="at-btn at-btn-primary" onClick={() => previewRef.current?.contentWindow?.print()}>Download PDF</button>
+                <button type="button" className="at-btn at-btn-ghost" onClick={() => setPreviewHtml(null)}>Close</button>
+              </div>
+            </header>
+            <iframe ref={previewRef} title="Report preview" srcDoc={previewHtml} className="at-preview-frame" />
+          </div>
+        </div>,
+        document.body
+      )}
 
       {openRow && (
         <AffiliateReportModal
