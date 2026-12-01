@@ -254,12 +254,12 @@ const AffiliateMonthly = ({ onSuccess, onError }) => {
     .sort((x, y) => x.r.score - y.r.score);
   const ratingCount = (name) => ratedFlat.filter((x) => x.r.rating === name).length;
 
-  const fillMissingDays = async () => {
-    if (missingDays.length === 0 || fillProgress) return;
+  const pullDays = async (keys, source) => {
+    if (keys.length === 0 || fillProgress) return;
     let done = 0;
-    setFillProgress({ done, total: missingDays.length });
+    setFillProgress({ done, total: keys.length });
     try {
-      for (const dateKey of missingDays) {
+      for (const dateKey of keys) {
         const res = await fetch(`/api/woo/daily-report?startDate=${dateKey}&endDate=${dateKey}`);
         if (!res.ok) throw new Error(`Woo pull failed for ${dateKey} (${res.status})`);
         const report = await res.json();
@@ -268,17 +268,25 @@ const AffiliateMonthly = ({ onSuccess, onError }) => {
           couponUsage: Array.isArray(report?.couponUsage) ? report.couponUsage : [],
           orderCount: Number(report?.orderCount) || 0,
           pulledAt: new Date().toISOString(),
-          source: 'manual',
+          source,
         });
         done += 1;
-        setFillProgress({ done, total: missingDays.length });
+        setFillProgress({ done, total: keys.length });
       }
       onSuccess?.(`Filled ${done} day${done === 1 ? '' : 's'}.`);
     } catch (err) {
-      onError?.(`Stopped after ${done} of ${missingDays.length} days. ${err?.message || ''}`.trim());
+      onError?.(`Stopped after ${done} of ${keys.length} days. ${err?.message || ''}`.trim());
     } finally {
       setFillProgress(null);
     }
+  };
+
+  const fillMissingDays = () => pullDays(missingDays, 'manual');
+
+  // Re-pull every day up to yesterday, overwriting what is saved. Completed orders only, per the server setting.
+  const repullMonth = () => {
+    if (!window.confirm(`Re-pull all ${eligibleDays.length} days of ${monthLabel} from Woo? Saved days will be overwritten.`)) return;
+    pullDays(eligibleDays, 'repull');
   };
 
   // Live pull for today (UTC day). Kept on the page only; nothing is saved.
@@ -427,6 +435,9 @@ const AffiliateMonthly = ({ onSuccess, onError }) => {
           </div>
         </div>
         <div className="at-export">
+          <button type="button" className="at-btn" onClick={repullMonth} disabled={Boolean(fillProgress) || eligibleDays.length === 0}>
+            Re-pull month
+          </button>
           <button
             type="button"
             className="at-btn"

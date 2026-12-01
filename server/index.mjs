@@ -329,7 +329,14 @@ const buildDailyWooReport = (orders, startDateKey, endDateKey, analyticsSummary 
       if (orderId !== undefined && orderId !== null) {
         item._orderIds.add(orderId);
         if (!item._orderTotals.has(orderId)) {
-          item._orderTotals.set(orderId, parseMoney(order?.total));
+          const orderLineItems = Array.isArray(order?.line_items) ? order.line_items : [];
+          // Net = order final amount after all discounts (commission base), minus shipping and tax.
+          // Gross = line subtotals before discounts.
+          item._orderTotals.set(orderId, {
+            net: parseMoney(order?.total) - parseMoney(order?.shipping_total) - parseMoney(order?.total_tax)
+              + (Array.isArray(order?.refunds) ? order.refunds.reduce((s, r) => s + parseMoney(r?.total), 0) : 0),
+            gross: orderLineItems.reduce((s, li) => s + parseMoney(li?.subtotal), 0),
+          });
         }
       }
       item.totalDiscount += parseMoney(coupon?.discount) + parseMoney(coupon?.discount_tax);
@@ -347,12 +354,15 @@ const buildDailyWooReport = (orders, startDateKey, endDateKey, analyticsSummary 
 
   const couponUsage = Array.from(couponMap.values())
     .map((coupon) => {
-      const netSales = Array.from(coupon._orderTotals.values()).reduce((s, v) => s + v, 0);
+      const orderEntries = Array.from(coupon._orderTotals.values());
+      const netSales = orderEntries.reduce((s, v) => s + v.net, 0);
+      const grossSales = orderEntries.reduce((s, v) => s + v.gross, 0);
       return {
         code: coupon.code,
         orderCount: coupon._orderIds.size,
         totalDiscount: Number(coupon.totalDiscount.toFixed(2)),
         netSales: Number(netSales.toFixed(2)),
+        grossSales: Number(grossSales.toFixed(2)),
       };
     })
     .sort((a, b) => b.totalDiscount - a.totalDiscount);
