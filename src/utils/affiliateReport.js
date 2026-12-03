@@ -69,6 +69,7 @@ export const summarizeMonth = (monthKey, days, affiliates) => {
         codes: [...(a.couponCodes || [])].map((c) => String(c).toLowerCase()),
         orders: 0,
         netSales: 0,
+        grossSales: 0,
         weekly: emptyWeeks(),
       });
     });
@@ -101,6 +102,7 @@ export const summarizeMonth = (monthKey, days, affiliates) => {
           codes: [],
           orders: 0,
           netSales: 0,
+          grossSales: 0,
           weekly: emptyWeeks(),
         });
       }
@@ -108,6 +110,7 @@ export const summarizeMonth = (monthKey, days, affiliates) => {
       if (!a.codes.includes(key)) a.codes.push(key);
       a.orders += ord;
       a.netSales += ns;
+      a.grossSales += Number(coupon.grossSales) || 0;
       a.weekly[wk] += ns;
     });
   });
@@ -116,6 +119,7 @@ export const summarizeMonth = (monthKey, days, affiliates) => {
     .map((a) => ({
       ...a,
       netSales: round2(a.netSales),
+      grossSales: round2(a.grossSales),
       commission: round2(a.netSales * a.commissionRate / 100),
       weekly: a.weekly.map(round2),
     }))

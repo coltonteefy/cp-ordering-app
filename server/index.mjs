@@ -50,7 +50,7 @@ const COA_BASE_URL = 'https://coas.freedomdiagnosticstesting.com';
 const WOO_BASE_URL = String(process.env.WOO_BASE_URL || '').replace(/\/$/, '');
 const WOO_CONSUMER_KEY = process.env.WOO_CONSUMER_KEY || '';
 const WOO_CONSUMER_SECRET = process.env.WOO_CONSUMER_SECRET || '';
-const WOO_ORDER_STATUSES_RAW = String(process.env.WOO_ORDER_STATUSES || 'processing,completed,on-hold').trim();
+const WOO_ORDER_STATUSES_RAW = String(process.env.WOO_ORDER_STATUSES || 'processing,completed').trim();
 const WOO_ORDER_STATUSES = WOO_ORDER_STATUSES_RAW
   .split(',')
   .map((value) => value.trim())

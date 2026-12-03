@@ -554,6 +554,7 @@ const AffiliateMonthly = ({ onSuccess, onError }) => {
                   <th>Affiliate / code</th>
                   <th className="num">Discount / Commission</th>
                   <th className="num">Orders</th>
+                  <th className="num">Gross sales</th>
                   <th className="num">Net sales</th>
                   <th className="num">Commission</th>
                   <th className="num">Sales share</th>
@@ -580,6 +581,7 @@ const AffiliateMonthly = ({ onSuccess, onError }) => {
                       </td>
                       <td className="num">{`${discountFor(a.codes)} / ${a.commissionRate}%`}</td>
                       <td className="num">{a.orders}</td>
+                      <td className="num">{a.grossSales != null ? `$${fmt(a.grossSales)}` : '—'}</td>
                       <td className="num">${fmt(a.netSales)}</td>
                       <td className="num strong accent">${fmt(a.commission)}</td>
                       <td className="num">
@@ -599,6 +601,7 @@ const AffiliateMonthly = ({ onSuccess, onError }) => {
                 <tr>
                   <td colSpan={2} className="right">Total commission</td>
                   <td className="num">{commissionOrders}</td>
+                  <td className="num">${fmt(commissionRows.reduce((s, a) => s + (a.grossSales || 0), 0))}</td>
                   <td className="num">${fmt(commissionSales)}</td>
                   <td className="num accent">${fmt(commissionTotal)}</td>
                   <td colSpan={4} />
